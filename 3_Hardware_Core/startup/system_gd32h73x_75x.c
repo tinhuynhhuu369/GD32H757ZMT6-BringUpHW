@@ -45,7 +45,7 @@
 /* use LPIRC4M */
 //#define __SYSTEM_CLOCK_LPIRC4M                  (__LPIRC4M)
 
-/* use HXTAL(CK_HXTAL = 25M) */
+/* use HXTAL(CK_HXTAL = 8M) */
 //#define __SYSTEM_CLOCK_HXTAL                    (__HXTAL)
 //#define __SYSTEM_CLOCK_200M_PLL0_HXTAL          (uint32_t)(200000000)
 //#define __SYSTEM_CLOCK_400M_PLL0_HXTAL          (uint32_t)(400000000)
@@ -113,32 +113,32 @@ static void system_clock_4m_lpirc4m(void);
 uint32_t SystemCoreClock = __SYSTEM_CLOCK_HXTAL;
 static void system_clock_hxtal(void);
 #elif defined (__SYSTEM_CLOCK_200M_PLL0_HXTAL)
-#define PLL0PSC              5U
-#define PLL0N               (40U - 1U)
+#define PLL0PSC              2U
+#define PLL0N               (50U - 1U)
 #define PLL0P               (1U - 1U)
 #define PLL0Q               (2U - 1U)
 #define PLL0R               (2U - 1U)
 uint32_t SystemCoreClock = __SYSTEM_CLOCK_200M_PLL0_HXTAL;
 static void system_clock_200m_hxtal(void);
 #elif defined (__SYSTEM_CLOCK_400M_PLL0_HXTAL)
-#define PLL0PSC              5U
-#define PLL0N               (80U - 1U)
+#define PLL0PSC              2U
+#define PLL0N               (100U - 1U)
 #define PLL0P               (1U - 1U)
 #define PLL0Q               (2U - 1U)
 #define PLL0R               (2U - 1U)
 uint32_t SystemCoreClock = __SYSTEM_CLOCK_400M_PLL0_HXTAL;
 static void system_clock_400m_hxtal(void);
 #elif defined (__SYSTEM_CLOCK_480M_PLL0_HXTAL)
-#define PLL0PSC              5U
-#define PLL0N               (96U - 1U)
+#define PLL0PSC              2U
+#define PLL0N               (120U - 1U)
 #define PLL0P               (1U - 1U)
 #define PLL0Q               (2U - 1U)
 #define PLL0R               (2U - 1U)
 uint32_t SystemCoreClock = __SYSTEM_CLOCK_480M_PLL0_HXTAL;
 static void system_clock_480m_hxtal(void);
 #elif defined (__SYSTEM_CLOCK_600M_PLL0_HXTAL)
-#define PLL0PSC              5U
-#define PLL0N                (120U - 1U)
+#define PLL0PSC              2U
+#define PLL0N                (150U - 1U)
 #define PLL0P                (1U - 1U)
 #define PLL0Q                (2U - 1U)
 #define PLL0R                (2U - 1U)
@@ -588,7 +588,7 @@ static void system_clock_200m_hxtal(void)
     RCU_PLLALL &= ~(RCU_PLLALL_PLLSEL | RCU_PLLALL_PLL0VCOSEL | RCU_PLLALL_PLL0RNG);
     RCU_PLLALL |= (RCU_PLLSRC_HXTAL | RCU_PLL0RNG_4M_8M);
 
-    /* PLL0P = HXTAL / 5 * 40 = 200 MHz */
+    /* PLL0P = HXTAL / 2 * 50 = 200 MHz */
     RCU_PLL0 &= ~(RCU_PLL0_PLL0N | RCU_PLL0_PLL0PSC | RCU_PLL0_PLL0P | RCU_PLL0_PLL0R | RCU_PLL0_PLLSTBSRC);
     RCU_PLL0 |= ((PLL0N << PLL0N_REG_OFFSET) | (PLL0PSC << PLL0PSC_REG_OFFSET) | (PLL0P << PLL0P_REG_OFFSET) | (PLL0R << PLL0R_REG_OFFSET));
     RCU_PLLADDCTL &= ~(RCU_PLLADDCTL_PLL0Q);
@@ -659,7 +659,7 @@ static void system_clock_400m_hxtal(void)
     RCU_PLLALL &= ~(RCU_PLLALL_PLLSEL | RCU_PLLALL_PLL0VCOSEL | RCU_PLLALL_PLL0RNG);
     RCU_PLLALL |= (RCU_PLLSRC_HXTAL | RCU_PLL0RNG_4M_8M);
 
-    /* PLL0P = HXTAL / 5 * 80 = 400 MHz */
+    /* PLL0P = HXTAL / 2 * 100 = 400 MHz */
     RCU_PLL0 &= ~(RCU_PLL0_PLL0N | RCU_PLL0_PLL0PSC | RCU_PLL0_PLL0P | RCU_PLL0_PLL0R | RCU_PLL0_PLLSTBSRC);
     RCU_PLL0 |= ((PLL0N << PLL0N_REG_OFFSET) | (PLL0PSC << PLL0PSC_REG_OFFSET) | (PLL0P << PLL0P_REG_OFFSET) | (PLL0R << PLL0R_REG_OFFSET));
     RCU_PLLADDCTL &= ~(RCU_PLLADDCTL_PLL0Q);
@@ -730,7 +730,7 @@ static void system_clock_480m_hxtal(void)
     RCU_PLLALL &= ~(RCU_PLLALL_PLLSEL | RCU_PLLALL_PLL0VCOSEL | RCU_PLLALL_PLL0RNG);
     RCU_PLLALL |= (RCU_PLLSRC_HXTAL | RCU_PLL0RNG_4M_8M);
 
-    /* PLL0P = HXTAL / 5 * 96 = 480 MHz */
+    /* PLL0P = HXTAL / 2 * 120 = 480 MHz */
     RCU_PLL0 &= ~(RCU_PLL0_PLL0N | RCU_PLL0_PLL0PSC | RCU_PLL0_PLL0P | RCU_PLL0_PLL0R | RCU_PLL0_PLLSTBSRC);
     RCU_PLL0 |= ((PLL0N << PLL0N_REG_OFFSET) | (PLL0PSC << PLL0PSC_REG_OFFSET) | (PLL0P << PLL0P_REG_OFFSET) | (PLL0R << PLL0R_REG_OFFSET));
     RCU_PLLADDCTL &= ~(RCU_PLLADDCTL_PLL0Q);
@@ -801,7 +801,7 @@ static void system_clock_600m_hxtal(void)
     RCU_PLLALL &= ~(RCU_PLLALL_PLLSEL | RCU_PLLALL_PLL0VCOSEL | RCU_PLLALL_PLL0RNG);
     RCU_PLLALL |= (RCU_PLLSRC_HXTAL | RCU_PLL0RNG_4M_8M);
 
-    /* PLL0P = HXTAL / 5 * 120 = 600 MHz */
+    /* PLL0P = HXTAL / 2 * 150 = 600 MHz */
     RCU_PLL0 &= ~(RCU_PLL0_PLL0N | RCU_PLL0_PLL0PSC | RCU_PLL0_PLL0P | RCU_PLL0_PLL0R | RCU_PLL0_PLLSTBSRC);
     RCU_PLL0 |= ((PLL0N << PLL0N_REG_OFFSET) | (PLL0PSC << PLL0PSC_REG_OFFSET) | (PLL0P << PLL0P_REG_OFFSET) | (PLL0R << PLL0R_REG_OFFSET));
     RCU_PLLADDCTL &= ~(RCU_PLLADDCTL_PLL0Q);

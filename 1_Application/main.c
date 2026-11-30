@@ -42,6 +42,7 @@ OF SUCH DAMAGE.
 #include "VBUS_Driver.h"
 #include "BTN_Screen.h"
 #include "VBUS_Screen.h"
+#include "USB_App.h"
 
 /*!
     \brief      configure the MPU: map the LCD EXMC window as Device memory
@@ -138,6 +139,11 @@ int main(void)
     ILI9806G_LCD_SetBrightness(1U);
     /* power-on: 2 beeps, same sound as the SDS tools (non-blocking) */
     BUZ_Play(BUZ_TONE_POWER);
+
+    /* USB MSC device (128 KB RAM disk) on USBHS0 full-speed, PA11/PA12.
+       Done after the LCD is up: if it hangs (PHY supply / clock), the LCD and
+       the GREEN heartbeat (TIMER6 ISR) still show the board is alive */
+    USB_App_Init();
 
     while(1) {
         /* USB plugged (PG8 HIGH) -> USB icon page, unplugged -> previous screen */
