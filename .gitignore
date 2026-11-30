@@ -4,3 +4,4 @@ Workspace/*
 !Workspace/*.ewt
 !Workspace/*.eww
 !Workspace/*.ewd
+Docs/*
