@@ -44,6 +44,11 @@ OF SUCH DAMAGE.
 #include "VBUS_Screen.h"
 #include "USB_App.h"
 
+/* 1: USB plugged -> USB icon page, buttons are sent to the PC as keyboard keys
+   0: no USB page (temporary): the LCD keeps the button pages, so buttons -
+      real or remote "w a s d j k l" over HID data - drive BTN_Screen */
+#define USB_SCREEN_ENABLE   0
+
 /*!
     \brief      configure the MPU: map the LCD EXMC window as Device memory
                 (non-cacheable, ordered) so command/data writes are not cached,
@@ -140,14 +145,20 @@ int main(void)
     /* power-on: 2 beeps, same sound as the SDS tools (non-blocking) */
     BUZ_Play(BUZ_TONE_POWER);
 
-    /* USB MSC device (128 KB RAM disk) on USBHS0 full-speed, PA11/PA12.
+    /* USB composite MSC (128 KB RAM disk) + HID keyboard on USBHS0 FS, PA11/PA12.
        Done after the LCD is up: if it hangs (PHY supply / clock), the LCD and
        the GREEN heartbeat (TIMER6 ISR) still show the board is alive */
     USB_App_Init();
 
     while(1) {
+#if (1 == USB_SCREEN_ENABLE)
         /* USB plugged (PG8 HIGH) -> USB icon page, unplugged -> previous screen */
         VBUS_Screen_Task();
+#endif
+
+        /* USB HID: while the USB page is shown, button presses go to the PC as
+           keys (BTN_Screen is paused); otherwise they stay for BTN_Screen */
+        USB_App_Task(VBUS_Screen_IsShown());
 
         /* while the USB page is up it owns the LCD: test and buttons pause */
         if(!VBUS_Screen_IsShown()) {
