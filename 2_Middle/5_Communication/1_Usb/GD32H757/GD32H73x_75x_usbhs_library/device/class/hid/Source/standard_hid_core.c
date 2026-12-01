@@ -185,7 +185,8 @@ __ALIGN_BEGIN const usb_hid_desc_config_set other_speed_hid_config_desc __ALIGN_
     }
 };
 
-__ALIGN_BEGIN const uint8_t usbd_qualifier_desc[10] __ALIGN_END = {
+#ifdef USE_USB_HS
+__ALIGN_BEGIN static const uint8_t usbd_qualifier_desc[10] __ALIGN_END = {
     0x0AU,
     0x06U,
     0x00U,
@@ -197,6 +198,7 @@ __ALIGN_BEGIN const uint8_t usbd_qualifier_desc[10] __ALIGN_END = {
     0x01U,
     0x00U
 };
+#endif /* USE_USB_HS */
 
 #if (1U == LPM_ENABLED)
 
@@ -221,7 +223,7 @@ __ALIGN_BEGIN uint8_t usbd_bos_desc[USB_BOS_DESC_SIZE] __ALIGN_END = {
 #endif /* LPM_ENABLED */
 
 /* USB language ID descriptor */
-__ALIGN_BEGIN const usb_desc_LANGID usbd_language_id_desc __ALIGN_END = {
+__ALIGN_BEGIN static const usb_desc_LANGID usbd_language_id_desc __ALIGN_END = {
     .header =
     {
         .bLength         = sizeof(usb_desc_LANGID),

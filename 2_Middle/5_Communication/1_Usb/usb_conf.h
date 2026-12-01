@@ -12,9 +12,9 @@
 /* FIFO sizes in 32-bit words (total <= 1024) */
 #define RX_FIFO_SIZE        512U
 #define TX0_FIFO_SIZE       128U
-#define TX1_FIFO_SIZE       384U
-#define TX2_FIFO_SIZE       0U
-#define TX3_FIFO_SIZE       0U
+#define TX1_FIFO_SIZE       256U        /* EP1 IN: MSC */
+#define TX2_FIFO_SIZE       64U         /* EP2 IN: HID keyboard */
+#define TX3_FIFO_SIZE       64U         /* EP3 IN: HID data */
 #define TX4_FIFO_SIZE       0U
 #define TX5_FIFO_SIZE       0U
 #define TX6_FIFO_SIZE       0U
