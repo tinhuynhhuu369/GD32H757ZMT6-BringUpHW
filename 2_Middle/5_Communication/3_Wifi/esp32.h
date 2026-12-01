@@ -2,8 +2,8 @@
 #define __ESP32_H
 
 #include <stdint.h>
-#include "esp32_ble\inc\ble.h"
-#include "inc\NM.h"
+#include "ble.h"
+#include "NM.h"
 
 #define ESP32_LIB_VERSION             "V01.05.07"
 #define ESP32_WIFI_API_VERSION        "V01.01.00"
