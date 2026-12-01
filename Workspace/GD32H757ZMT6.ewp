@@ -354,6 +354,8 @@
                     <state>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\GD32H757\GD32H73x_75x_usbhs_library\device\class\msc\Include</state>
                     <state>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\GD32H757\GD32H73x_75x_usbhs_library\ustd\common</state>
                     <state>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\GD32H757\GD32H73x_75x_usbhs_library\ustd\class\msc</state>
+                    <state>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\GD32H757\GD32H73x_75x_usbhs_library\device\class\hid\Include</state>
+                    <state>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\GD32H757\GD32H73x_75x_usbhs_library\ustd\class\hid</state>
                 </option>
                 <option>
                     <name>CCStdIncCheck</name>
@@ -1118,6 +1120,18 @@
             <file>
                 <name>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\USB_App.h</name>
             </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\usbd_composite.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\usbd_composite.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\usbd_hid_data.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\usbd_hid_data.h</name>
+            </file>
         </group>
         <group>
             <name>GD32H73x_75x_usbhs_library</name>
@@ -1218,9 +1232,6 @@
                             </file>
                             <file>
                                 <name>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\GD32H757\GD32H73x_75x_usbhs_library\device\class\hid\Source\standard_hid_core.c</name>
-                                <excluded>
-                                    <configuration>BlinkLed</configuration>
-                                </excluded>
                             </file>
                         </group>
                     </group>
