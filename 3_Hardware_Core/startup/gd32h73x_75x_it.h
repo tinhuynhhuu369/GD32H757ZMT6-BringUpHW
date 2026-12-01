@@ -60,5 +60,7 @@ void FPU_IRQHandler(void);
 void SysTick_Handler(void);
 /* this function handles TIMER6 update interrupt (1 ms tick) */
 void TIMER6_IRQHandler(void);
+/* this function handles SDIO0 interrupt (SD card IDMA end / data errors) */
+void SDIO0_IRQHandler(void);
 
 #endif /* GD32H73X_75X_IT_H */

@@ -1589,10 +1589,22 @@
                 <name>$PROJ_DIR$\..\3_Hardware_Core\BSP\LED_Driver.h</name>
             </file>
             <file>
+                <name>$PROJ_DIR$\..\3_Hardware_Core\BSP\SD_Driver.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\3_Hardware_Core\BSP\SD_Driver.h</name>
+            </file>
+            <file>
                 <name>$PROJ_DIR$\..\3_Hardware_Core\BSP\TIMER_Tick_Driver.c</name>
             </file>
             <file>
                 <name>$PROJ_DIR$\..\3_Hardware_Core\BSP\TIMER_Tick_Driver.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\3_Hardware_Core\BSP\sdcard.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\3_Hardware_Core\BSP\sdcard.h</name>
             </file>
             <file>
                 <name>$PROJ_DIR$\..\3_Hardware_Core\BSP\VBUS_Driver.c</name>

@@ -43,6 +43,7 @@ OF SUCH DAMAGE.
 #include "BTN_Screen.h"
 #include "VBUS_Screen.h"
 #include "USB_App.h"
+#include "SD_Driver.h"
 
 /* 1: USB plugged -> USB icon page, buttons are sent to the PC as keyboard keys
    0: no USB page (temporary): the LCD keeps the button pages, so buttons -
@@ -145,7 +146,22 @@ int main(void)
     /* power-on: 2 beeps, same sound as the SDS tools (non-blocking) */
     BUZ_Play(BUZ_TONE_POWER);
 
-    /* USB composite MSC (128 KB RAM disk) + HID keyboard on USBHS0 FS, PA11/PA12.
+    /* SD card (TF slot) on SDIO0, DMA mode: init if a card is inserted
+       (+ non-destructive self-test while SD_SELFTEST = 1, see g_sd_test).
+       Before USB: the USB MSC will read/write the card from the USB ISR.
+       RED LED on = card present but init or self-test failed (see g_sd_err) */
+    SD_Init();
+    if(SD_STATE_ERROR == SD_GetState()) {
+        LED_On(LED_RED);
+    }
+#if (1 == SD_SELFTEST)
+    if((1U == g_sd_test.done) && (0U == g_sd_test.passed)) {
+        LED_On(LED_RED);
+    }
+#endif
+
+    /* USB composite MSC (microSD card, "no media" if SD not ready) + HID keyboard
+       on USBHS0 FS, PA11/PA12.
        Done after the LCD is up: if it hangs (PHY supply / clock), the LCD and
        the GREEN heartbeat (TIMER6 ISR) still show the board is alive */
     USB_App_Init();

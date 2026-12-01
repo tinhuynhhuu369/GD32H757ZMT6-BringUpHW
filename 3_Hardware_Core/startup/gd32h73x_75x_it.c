@@ -38,6 +38,7 @@ OF SUCH DAMAGE.
 #include "LED_Driver.h"
 #include "BTN_Driver.h"
 #include "BUZZER_Driver.h"
+#include "sdcard.h"
 
 /*!
     \brief      this function handles NMI exception
@@ -183,4 +184,16 @@ void TIMER6_IRQHandler(void)
         BTN_Tick_1ms();
         BUZ_Tick_1ms();
     }
+}
+
+/*!
+    \brief      this function handles SDIO0 interrupt: SD card IDMA transfer end
+                and data errors (DMA mode, sdcard.c), priority SD_IRQ_PRIORITY
+    \param[in]  none
+    \param[out] none
+    \retval     none
+*/
+void SDIO0_IRQHandler(void)
+{
+    sd_interrupts_process();
 }

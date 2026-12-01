@@ -296,8 +296,18 @@ static int8_t scsi_inquiry(usb_core_driver *udev, uint8_t lun, uint8_t *params)
 */
 static int8_t scsi_read_capacity10(usb_core_driver *udev, uint8_t lun, uint8_t *params)
 {
-    uint32_t blk_num = usbd_mem_fops->mem_block_len[lun] - 1U;
+    uint32_t blk_num;
     usbd_msc_handler *msc = (usbd_msc_handler *)udev->dev.class_data[USBD_MSC_INTERFACE];
+
+    /* modified: no medium -> NOT READY (mem_block_len = 0 would report 0xFFFFFFFF blocks).
+       mem_ready() also refreshes mem_block_len, so it is read after this call */
+    if((0 != usbd_mem_fops->mem_ready(lun)) || (0U == usbd_mem_fops->mem_block_len[lun])) {
+        scsi_sense_code(udev, lun, NOT_READY, MEDIUM_NOT_PRESENT);
+
+        return -1;
+    }
+
+    blk_num = usbd_mem_fops->mem_block_len[lun] - 1U;
 
     msc->scsi_blk_nbr[lun] = usbd_mem_fops->mem_block_len[lun];
     msc->scsi_blk_size[lun] = usbd_mem_fops->mem_block_size[lun];
@@ -328,11 +338,22 @@ static int8_t scsi_read_capacity10(usb_core_driver *udev, uint8_t lun, uint8_t *
 static int8_t scsi_read_format_capacity(usb_core_driver *udev, uint8_t lun, uint8_t *params)
 {
     uint16_t i = 0U;
-    uint32_t blk_size = usbd_mem_fops->mem_block_size[lun];
-    uint32_t blk_num = usbd_mem_fops->mem_block_len[lun];
-    uint32_t blk_nbr = blk_num - 1U;
+    uint32_t blk_size;
+    uint32_t blk_num;
+    uint32_t blk_nbr;
 
     usbd_msc_handler *msc = (usbd_msc_handler *)udev->dev.class_data[USBD_MSC_INTERFACE];
+
+    /* modified: no medium -> NOT READY (same as scsi_read_capacity10) */
+    if((0 != usbd_mem_fops->mem_ready(lun)) || (0U == usbd_mem_fops->mem_block_len[lun])) {
+        scsi_sense_code(udev, lun, NOT_READY, MEDIUM_NOT_PRESENT);
+
+        return -1;
+    }
+
+    blk_size = usbd_mem_fops->mem_block_size[lun];
+    blk_num = usbd_mem_fops->mem_block_len[lun];
+    blk_nbr = blk_num - 1U;
 
     for(i = 0U; i < 12U; i++) {
         msc->bbb_data[i] = 0U;
@@ -497,10 +518,11 @@ static int8_t scsi_read10(usb_core_driver *udev, uint8_t lun, uint8_t *params)
             return -1;
         }
 
-        msc->scsi_blk_addr = (params[2] << 24) | (params[3] << 16) | \
-                             (params[4] << 8) |  params[5];
+        /* modified: uint32_t casts, params[2] << 24 overflowed a signed int for LBA >= 0x80000000 */
+        msc->scsi_blk_addr = ((uint32_t)params[2] << 24) | ((uint32_t)params[3] << 16) | \
+                             ((uint32_t)params[4] << 8) |  (uint32_t)params[5];
 
-        msc->scsi_blk_len = (params[7] << 8) | params[8];
+        msc->scsi_blk_len = ((uint32_t)params[7] << 8) | (uint32_t)params[8];
 
         if(scsi_check_address_range(udev, lun, msc->scsi_blk_addr, (uint16_t)msc->scsi_blk_len) < 0) {
             return -1; /* error */
@@ -508,7 +530,9 @@ static int8_t scsi_read10(usb_core_driver *udev, uint8_t lun, uint8_t *params)
 
         msc->bbb_state = BBB_DATA_IN;
 
-        msc->scsi_blk_addr *= msc->scsi_blk_size[lun];
+        /* modified: block addressing. scsi_blk_addr stays in blocks (LBA): the
+           byte offset (LBA * 512) overflows uint32_t for cards > 4 GB.
+           scsi_blk_len is still converted to bytes. */
         msc->scsi_blk_len *= msc->scsi_blk_size[lun];
 
         /* cases 4,5 : Hi <> Dn */
@@ -558,17 +582,18 @@ static int8_t scsi_write10(usb_core_driver *udev, uint8_t lun, uint8_t *params)
             return -1;
         }
 
-        msc->scsi_blk_addr = (params[2] << 24) | (params[3] << 16) | \
-                             (params[4] << 8) |  params[5];
+        /* modified: uint32_t casts, params[2] << 24 overflowed a signed int for LBA >= 0x80000000 */
+        msc->scsi_blk_addr = ((uint32_t)params[2] << 24) | ((uint32_t)params[3] << 16) | \
+                             ((uint32_t)params[4] << 8) |  (uint32_t)params[5];
 
-        msc->scsi_blk_len = (params[7] << 8) | params[8];
+        msc->scsi_blk_len = ((uint32_t)params[7] << 8) | (uint32_t)params[8];
 
         /* check if LBA address is in the right range */
         if(scsi_check_address_range(udev, lun, msc->scsi_blk_addr, (uint16_t)msc->scsi_blk_len) < 0) {
             return -1; /* error */
         }
 
-        msc->scsi_blk_addr *= msc->scsi_blk_size[lun];
+        /* modified: block addressing, scsi_blk_addr stays in blocks (see scsi_read10) */
         msc->scsi_blk_len *= msc->scsi_blk_size[lun];
 
         /* cases 3,11,13 : Hn,Ho <> D0 */
@@ -665,7 +690,7 @@ static int8_t scsi_process_read(usb_core_driver *udev, uint8_t lun)
 
     usbd_ep_send(udev, MSC_IN_EP, msc->bbb_data, len);
 
-    msc->scsi_blk_addr += len;
+    msc->scsi_blk_addr += len / msc->scsi_blk_size[lun];   /* modified: block addressing */
     msc->scsi_blk_len -= len;
 
     /* case 6 : Hi = Di */
@@ -700,7 +725,7 @@ static int8_t scsi_process_write(usb_core_driver *udev, uint8_t lun)
         return -1;
     }
 
-    msc->scsi_blk_addr += len;
+    msc->scsi_blk_addr += len / msc->scsi_blk_size[lun];   /* modified: block addressing */
     msc->scsi_blk_len -= len;
 
     /* case 12 : Ho = Do */

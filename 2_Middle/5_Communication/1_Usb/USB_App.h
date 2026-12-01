@@ -4,7 +4,7 @@
 #include <stdbool.h>
 
 /* USB composite device on USBHS0 full-speed, PA11/PA12:
-   MSC (128 KB RAM disk) + HID keyboard (front-panel buttons)
+   MSC (microSD card, SD_Driver) + HID keyboard (front-panel buttons)
    + HID data for the PC app (Tools/hid_app.py / hid_gui.py) */
 void USB_App_Init(void);
 
