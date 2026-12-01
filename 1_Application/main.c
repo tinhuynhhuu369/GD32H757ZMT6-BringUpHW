@@ -44,6 +44,7 @@ OF SUCH DAMAGE.
 #include "VBUS_Screen.h"
 #include "USB_App.h"
 #include "SD_Driver.h"
+#include "ESP_App.h"
 
 /* 1: USB plugged -> USB icon page, buttons are sent to the PC as keyboard keys
    0: no USB page (temporary): the LCD keeps the button pages, so buttons -
@@ -166,6 +167,10 @@ int main(void)
        the GREEN heartbeat (TIMER6 ISR) still show the board is alive */
     USB_App_Init();
 
+    /* ESP32-C3 (ESP-AT) over USART1: BLE SPP test (+ Wi-Fi TCP echo if ESP_WIFI_TEST).
+       Blocks ~1-2 s for the AT sync; needs TMR_Init (done above) */
+    ESP_App_Init();
+
     while(1) {
 #if (1 == USB_SCREEN_ENABLE)
         /* USB plugged (PG8 HIGH) -> USB icon page, unplugged -> previous screen */
@@ -175,6 +180,9 @@ int main(void)
         /* USB HID: while the USB page is shown, button presses go to the PC as
            keys (BTN_Screen is paused); otherwise they stay for BTN_Screen */
         USB_App_Task(VBUS_Screen_IsShown());
+
+        /* ESP32-C3: AT rx + BLE/Wi-Fi events */
+        ESP_App_Task();
 
         /* while the USB page is up it owns the LCD: test and buttons pause */
         if(!VBUS_Screen_IsShown()) {
