@@ -349,6 +349,7 @@
                     <state>$PROJ_DIR$\..\3_Hardware_Core\startup</state>
                     <state>$PROJ_DIR$\..\3_Hardware_Core\BSP</state>
                     <state>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb</state>
+                    <state>$PROJ_DIR$\..\2_Middle\5_Communication\3_Wifi</state>
                     <state>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\GD32H757\GD32H73x_75x_usbhs_library\driver\Include</state>
                     <state>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\GD32H757\GD32H73x_75x_usbhs_library\device\core\Include</state>
                     <state>$PROJ_DIR$\..\2_Middle\5_Communication\1_Usb\GD32H757\GD32H73x_75x_usbhs_library\device\class\msc\Include</state>
@@ -768,7 +769,7 @@
                 </option>
                 <option>
                     <name>IlinkIcfFile</name>
-                    <state>$TOOLKIT_DIR$/config/linker/GD/GD32H757xM.icf</state>
+                    <state>$PROJ_DIR$\GD32H757xM_ESP.icf</state>
                 </option>
                 <option>
                     <name>IlinkIcfFileSlave</name>
@@ -1090,6 +1091,12 @@
         </file>
         <file>
             <name>$PROJ_DIR$\..\1_Application\BTN_Screen.h</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\1_Application\ESP_App.c</name>
+        </file>
+        <file>
+            <name>$PROJ_DIR$\..\1_Application\ESP_App.h</name>
         </file>
         <file>
             <name>$PROJ_DIR$\..\1_Application\main.c</name>
@@ -1555,6 +1562,36 @@
                     </file>
                 </group>
             </group>
+        </group>
+        <group>
+            <name>3_Wifi</name>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\3_Wifi\ESP32C3_WIFI_BLE_CM7_IAR84.a</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\3_Wifi\esp_port_gd32.c</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\3_Wifi\esp32.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\3_Wifi\ble.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\3_Wifi\BLE_Type.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\3_Wifi\VBUS_Inc.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\3_Wifi\NM.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\3_Wifi\WifiClient.h</name>
+            </file>
+            <file>
+                <name>$PROJ_DIR$\..\2_Middle\5_Communication\3_Wifi\IPAddress.h</name>
+            </file>
         </group>
     </group>
     <group>
