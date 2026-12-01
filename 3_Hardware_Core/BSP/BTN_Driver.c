@@ -29,7 +29,8 @@ volatile uint32_t g_btn_overflow = 0U;
 /* ISR only: ms the raw level has differed from the debounced state */
 static uint8_t s_debounce_cnt[BTN_COUNT];
 
-/* single producer (ISR writes head) / single consumer (main writes tail) */
+/* producers: ISR (BTN_Tick_1ms) and main loop (BTN_Inject, IRQs masked while
+   pushing) write head / single consumer (main writes tail) */
 static volatile uint8_t s_queue[BTN_QUEUE_SIZE];
 static volatile uint8_t s_head = 0U;
 static volatile uint8_t s_tail = 0U;
@@ -123,4 +124,18 @@ bool BTN_GetPress(btn_id_t *id)
 bool BTN_IsPressed(btn_id_t id)
 {
     return (0U != (g_btn_state & (uint8_t)(1U << id)));
+}
+
+void BTN_Inject(btn_id_t id)
+{
+    uint32_t primask;
+
+    if (id >= BTN_COUNT) {
+        return;
+    }
+    /* the TIMER6 ISR also pushes: keep it out while head is updated */
+    primask = __get_PRIMASK();
+    __disable_irq();
+    BTN_QueuePush((uint8_t)id);
+    __set_PRIMASK(primask);
 }

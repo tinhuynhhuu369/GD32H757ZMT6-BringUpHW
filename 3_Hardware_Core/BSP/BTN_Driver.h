@@ -69,6 +69,7 @@ extern volatile uint32_t g_btn_overflow;    /* presses dropped, queue full */
 void BTN_Init(void);                /* GPIO input + pull-up, initial state */
 bool BTN_GetPress(btn_id_t *id);    /* true if a press was pending (main loop) */
 bool BTN_IsPressed(btn_id_t id);    /* debounced state */
+void BTN_Inject(btn_id_t id);       /* queue a press as if the button was pushed (main loop) */
 
 /* called from TIMER6_IRQHandler every 1 ms */
 void BTN_Tick_1ms(void);
