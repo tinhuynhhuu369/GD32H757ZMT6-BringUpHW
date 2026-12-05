@@ -10,6 +10,7 @@
 volatile sd_error_enum g_sd_err = SD_OK;
 volatile uint32_t      g_sd_err_count = 0U;
 sd_card_info_struct    g_sd_info;
+volatile uint32_t      g_sd_clk_khz = 0U;
 
 static sd_state_t s_state = SD_STATE_NO_CARD;
 static uint32_t   s_block_count = 0U;
@@ -78,6 +79,7 @@ void SD_Init(void)
     if(SD_OK == status) {
         /* sd_card_capacity_get() is in KB -> 2 blocks of 512 B per KB */
         s_block_count = sd_card_capacity_get() * 2U;
+        g_sd_clk_khz = sd_bus_clock_khz_get();
         s_state = SD_STATE_READY;
     } else if(SD_CMD_RESP_TIMEOUT == status) {
         /* no response to CMD8/CMD55/ACMD41/CMD2...: slot empty (or card dead) */

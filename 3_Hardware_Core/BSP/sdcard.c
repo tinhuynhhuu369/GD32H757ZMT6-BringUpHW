@@ -108,8 +108,14 @@ OF SUCH DAMAGE.
 /* user can according to need to change the macro values */
 #define SD_DMA_TIMEOUT_MS                   ((uint32_t)500U)          /* modified: max wait for the end of an IDMA transfer */
 #define SD_CLK_DIV_INIT                     ((uint32_t)0x01F4)        /* SD clock division in initilization phase */
-#define SD_CLK_DIV_TRANS_DSPEED             ((uint32_t)0x0008)        /* SD clock division in default speed transmission phase */
-#define SD_CLK_DIV_TRANS_HSPEED             ((uint32_t)0x0004)        /* SD clock division in high speed transmission phase */
+/* modified for BringUpHW: SDIO_CLK = SDIOCLK / (2 * DIV), SDIOCLK = PLL1R = 200 MHz (rcu_config)
+   init 200 MHz / 1000 = 200 kHz, default speed 200 / 8 = 25 MHz, high speed 200 / 4 = 50 MHz
+   (the GD values 8 / 4 gave 12.5 / 25 MHz) */
+#define SD_SDIOCLK_KHZ                      ((uint32_t)200000U)       /* modified: SDIO kernel clock, kHz */
+#define SD_CLK_DIV_TRANS_DSPEED             ((uint32_t)0x0004)        /* SD clock division in default speed transmission phase (25 MHz) */
+#define SD_CLK_DIV_TRANS_HSPEED             ((uint32_t)0x0002)        /* SD clock division in high speed transmission phase (50 MHz) */
+#define SD_SWITCH_HS_ARG                    ((uint32_t)0x80FFFFF1U)   /* modified: CMD6 mode 1, function group 1 = high speed */
+#define SD_SWITCH_TIMEOUT                   ((uint32_t)0x00FFFFFFU)   /* modified: CMD6 status read loop bound */
 #define SD_CLK_DIV_TRANS_SDR25SPEED         ((uint32_t)0x0004)        /* SD clock division in SDR25 high speed transmission phase */
 #define SD_CLK_DIV_TRANS_SDR50SPEED         ((uint32_t)0x0002)        /* SD clock division in SDR50 high speed transmission phase */
 #define SD_CLK_DIV_TRANS_SDR104SPEED        ((uint32_t)0x0001)        /* SD clock division in SDR104 high speed transmission phase */
@@ -168,6 +174,8 @@ static sd_error_enum sd_card_state_get(uint8_t *pcardstate);
 static sd_error_enum sd_bus_width_config(uint32_t buswidth);
 /* get the SCR of corresponding card */
 static sd_error_enum sd_scr_get(uint16_t rca, uint32_t *pscr);
+/* modified: switch the card to high speed mode (CMD6) */
+static sd_error_enum sd_high_speed_switch(void);
 /* get the data block size */
 static uint32_t sd_datablocksize_get(uint16_t bytesnumber);
 
@@ -577,8 +585,23 @@ sd_error_enum sd_bus_mode_config(uint32_t busmode, uint32_t speed)
         sdio_hardware_clock_disable(SDIO);
 #endif /* USE_18V_SWITCH */
     } else if(speed == SD_SPEED_HIGH) {
-        /* change the clock to high speed , user according to the speed configuration */
-        sdio_clock_config(SDIO, SDIO_SDIOCLKEDGE_RISING, SDIO_CLOCKPWRSAVE_DISABLE, SD_CLK_DIV_TRANS_HSPEED);
+        if(SD_OK != status) {
+            return status;
+        }
+        /* modified for BringUpHW: the GD driver only raised SDIO_CLK; above 25 MHz the card
+           must first be switched to high speed with CMD6 (SD spec 4.3.10). The switch runs
+           at the init clock. A card without high speed (SD 1.0, no class 10, function not
+           supported) stays at default speed (25 MHz). */
+        status = sd_high_speed_switch();
+        if(SD_OK == status) {
+            /* change the clock to high speed (50 MHz) */
+            sdio_clock_config(SDIO, SDIO_SDIOCLKEDGE_RISING, SDIO_CLOCKPWRSAVE_DISABLE, SD_CLK_DIV_TRANS_HSPEED);
+        } else if(SD_FUNCTION_UNSUPPORTED == status) {
+            status = SD_OK;
+            sdio_clock_config(SDIO, SDIO_SDIOCLKEDGE_RISING, SDIO_CLOCKPWRSAVE_DISABLE, SD_CLK_DIV_TRANS_DSPEED);
+        } else {
+            return status;
+        }
         sdio_hardware_clock_enable(SDIO);
     } else if(speed == SD_SPEED_DEFAULT) {
         /* change the clock to default speed , user according to the speed configuration */
@@ -2635,6 +2658,118 @@ static sd_error_enum sd_scr_get(uint16_t rca, uint32_t *pscr)
     *(pscr + 1U) = ((temp_scr[0] & SD_MASK_0_7BITS) << 24U) | ((temp_scr[0] & SD_MASK_8_15BITS) << 8U) |
                    ((temp_scr[0] & SD_MASK_16_23BITS) >> 8U) | ((temp_scr[0] & SD_MASK_24_31BITS) >> 24U);
     return status;
+}
+
+/*!
+    \brief      switch the card to high speed mode, CMD6 function group 1 = 1
+                (modified: added for BringUpHW, polling mode, at the current SDIO_CLK)
+                call after sd_bus_width_config() (needs the SCR) and before raising SDIO_CLK
+    \param[in]  none
+    \param[out] none
+    \retval     sd_error_enum: SD_OK switched, SD_FUNCTION_UNSUPPORTED the card has no high
+                speed (stays in default speed), other values: command / data error
+*/
+static sd_error_enum sd_high_speed_switch(void)
+{
+    sd_error_enum status = SD_OK;
+    uint32_t sw_status[16] = {0U};      /* 512-bit switch function status */
+    uint8_t *pbyte = (uint8_t *)sw_status;
+    uint32_t idx = 0U, count = 0U, timeout = SD_SWITCH_TIMEOUT;
+    uint16_t ccc;
+    __IO uint32_t delay;
+
+    /* CMD6 needs command class 10 (CSD CCC, bits [95:84]) and SD spec >= 1.10 (SCR SD_SPEC,
+       bits [59:56], sd_scr[1] holds SCR bits [63:32]) */
+    ccc = (uint16_t)((sd_csd[1] >> 20U) & 0x0FFFU);
+    if((0U == (ccc & SD_CCC_SWITCH)) || (0U == ((sd_scr[1] >> 24U) & 0x0FU))) {
+        return SD_FUNCTION_UNSUPPORTED;
+    }
+
+    /* the status block is 64 bytes, whatever the block length set by CMD16 */
+    sdio_data_config(SDIO, SD_DATATIMEOUT, 64U, SDIO_DATABLOCKSIZE_64BYTES);
+    sdio_data_transfer_config(SDIO, SDIO_TRANSMODE_BLOCKCOUNT, SDIO_TRANSDIRECTION_TOSDIO);
+    sdio_trans_start_enable(SDIO);
+
+    /* send CMD6(SWITCH_FUNC) mode 1: group 1 = high speed, other groups unchanged */
+    sdio_command_response_config(SDIO, SD_CMD_SWITCH_FUNC, SD_SWITCH_HS_ARG, SDIO_RESPONSETYPE_SHORT);
+    sdio_wait_type_set(SDIO, SDIO_WAITTYPE_NO);
+    sdio_csm_enable(SDIO);
+    status = r1_error_check(SD_CMD_SWITCH_FUNC);
+    if(SD_OK != status) {
+        sdio_trans_start_disable(SDIO);
+        return status;
+    }
+
+    /* read the 16 words of the status block */
+    while(!sdio_flag_get(SDIO, SDIO_FLAG_DTCRCERR | SDIO_FLAG_DTTMOUT | SDIO_FLAG_RXORE | SDIO_FLAG_DTBLKEND | SDIO_FLAG_DTEND)) {
+        if((RESET != sdio_flag_get(SDIO, SDIO_FLAG_RFH)) && (idx <= (16U - SD_FIFOHALF_WORDS))) {
+            /* at least 8 words can be read in the FIFO */
+            for(count = 0U; count < SD_FIFOHALF_WORDS; count++) {
+                sw_status[idx++] = sdio_data_read(SDIO);
+            }
+        }
+        if(0U == --timeout) {
+            sdio_trans_start_disable(SDIO);
+            sdio_fifo_reset_enable(SDIO);
+            sdio_fifo_reset_disable(SDIO);
+            sdio_flag_clear(SDIO, SDIO_MASK_INTC_FLAGS);
+            return SD_DATA_TIMEOUT;
+        }
+    }
+    sdio_trans_start_disable(SDIO);
+
+    if(RESET != sdio_flag_get(SDIO, SDIO_FLAG_DTCRCERR)) {
+        status = SD_DATA_CRC_ERROR;
+    } else if(RESET != sdio_flag_get(SDIO, SDIO_FLAG_DTTMOUT)) {
+        status = SD_DATA_TIMEOUT;
+    } else if(RESET != sdio_flag_get(SDIO, SDIO_FLAG_RXORE)) {
+        status = SD_RX_OVERRUN_ERROR;
+    } else {
+        /* words left in the FIFO after the end of the block */
+        while((idx < 16U) && (SET != sdio_flag_get(SDIO, SDIO_FLAG_RFE))) {
+            sw_status[idx++] = sdio_data_read(SDIO);
+        }
+    }
+    if(SD_OK != status) {
+        sdio_fifo_reset_enable(SDIO);
+        sdio_fifo_reset_disable(SDIO);
+    }
+    sdio_flag_clear(SDIO, SDIO_MASK_INTC_FLAGS);
+    if(SD_OK != status) {
+        return status;
+    }
+    if(16U != idx) {
+        return SD_ERROR;
+    }
+
+    /* the status block is sent MSB first and the FIFO stores the first byte in the
+       low byte of a word: pbyte[n] = status bits [511 - 8n : 504 - 8n]
+       bits [415:400] functions supported in group 1 -> bytes 12..13, high speed = bit 401
+       bits [379:376] function selected in group 1   -> byte 16 low nibble, 0xF = error */
+    if(0U == (pbyte[13] & 0x02U)) {
+        return SD_FUNCTION_UNSUPPORTED;
+    }
+    if(0x01U != (pbyte[16] & 0x0FU)) {
+        return SD_FUNCTION_UNSUPPORTED;
+    }
+
+    /* the card uses the new timing 8 clocks after the status block: wait before the host
+       raises SDIO_CLK (8 clocks at 200 kHz = 40 us) */
+    for(delay = 0U; delay < 20000U; delay++) {
+    }
+    return SD_OK;
+}
+
+/*!
+    \brief      get the current SDIO_CLK frequency (modified: added for BringUpHW)
+    \param[in]  none
+    \param[out] none
+    \retval     SDIO_CLK in kHz
+*/
+uint32_t sd_bus_clock_khz_get(void)
+{
+    uint32_t div = SDIO_CLKCTL(SDIO) & SDIO_CLKCTL_DIV;
+    return (0U == div) ? SD_SDIOCLK_KHZ : (SD_SDIOCLK_KHZ / (2U * div));
 }
 
 /*!

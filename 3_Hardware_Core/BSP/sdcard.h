@@ -232,6 +232,8 @@ sd_error_enum sd_power_off(void);
 sd_error_enum sd_bus_mode_config(uint32_t busmode, uint32_t speed);
 /* configure the mode of transmission */
 sd_error_enum sd_transfer_mode_config(uint32_t txmode);
+/* modified: get the current SDIO_CLK frequency in kHz */
+uint32_t sd_bus_clock_khz_get(void);
 
 /* read a block data into a buffer from the specified address of a card */
 sd_error_enum sd_block_read(uint32_t *preadbuffer, uint32_t readaddr, uint16_t blocksize);

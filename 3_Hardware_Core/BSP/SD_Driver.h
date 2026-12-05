@@ -25,10 +25,13 @@
  * ------------------------------------------------------------------------- */
 #define SD_IRQ_PRIORITY     1U              /* SysTick 0, TIMER6 1, USBHS0 2 */
 
-/* bus configuration: fixed 1-bit default speed (no 1.8 V transceiver on the
-   board, 4-bit / high speed not used); enough for USB full-speed MSC */
-#define SD_CFG_BUSMODE      SDIO_BUSMODE_1BIT
-#define SD_CFG_SPEED        SD_SPEED_DEFAULT
+/* bus configuration: 4-bit, high speed 50 MHz (CMD6 switch, 3.3 V signalling).
+   UHS-I (SDR50/104, DDR50) is not possible: no 1.8 V transceiver on the board.
+   A card without high speed support falls back to default speed 25 MHz.
+   If 4-bit / 50 MHz fails on the board (DAT1..3 routing, signal integrity), go back to
+   SDIO_BUSMODE_1BIT and / or SD_SPEED_DEFAULT. */
+#define SD_CFG_BUSMODE      SDIO_BUSMODE_4BIT
+#define SD_CFG_SPEED        SD_SPEED_HIGH
 
 #define SD_BLOCK_SIZE       512U
 #define SD_BUF_BLOCKS       16U             /* bounce buffer = 8 KB = MSC_MEDIA_PACKET_SIZE */
@@ -59,6 +62,7 @@ bool       SD_WriteBlocks(const uint8_t *buf, uint32_t blk, uint32_t n);
 extern volatile sd_error_enum g_sd_err;     /* last error of the GD driver */
 extern volatile uint32_t      g_sd_err_count;
 extern sd_card_info_struct    g_sd_info;    /* CID / CSD / type / RCA */
+extern volatile uint32_t      g_sd_clk_khz; /* SDIO_CLK after init: 50000 = high speed, 25000 = default */
 
 #if (1 == SD_SELFTEST)
 typedef struct {
